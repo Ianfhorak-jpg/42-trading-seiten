@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>42 // TRADING SYSTEM</title>
+<style>
+  :root { --teal:#2dd4bf; --teal2:#0f766e; --amber:#f59e0b; --red:#f43f5e; --ink:#e6fffb; --dim:#7c8b8a; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { background:#000; color:var(--ink); font-family: "Inter", -apple-system, "Helvetica Neue", Arial, sans-serif; overflow-x:hidden; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  #bg { position:fixed; inset:0; width:100vw; height:100vh; z-index:0; }
+  .vignette { position:fixed; inset:0; pointer-events:none; z-index:1; background: radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.8) 100%); }
+  main { position:relative; z-index:2; }
+  section { min-height:100vh; padding:10vh 6vw; display:flex; flex-direction:column; justify-content:center; position:relative; }
+  .kicker { font-size:12px; letter-spacing:.45em; color:var(--teal); text-transform:uppercase; margin-bottom:16px; }
+  h2 { font-size: clamp(32px, 5vw, 70px); line-height:1; letter-spacing:-.03em; font-weight:800; }
+  h2 .g { background: linear-gradient(90deg, var(--teal), #a7f3d0 40%, var(--amber)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  p.lead { max-width: 760px; color:#b6c6c4; font-size: clamp(15px, 1.4vw, 20px); line-height:1.6; margin-top:18px; }
+  canvas.fx { width:100%; display:block; }
+  .hero canvas { height: 62vh; }
+  .sub { font-size: clamp(15px, 1.8vw, 24px); color:#cfe; max-width: 900px; margin-top: 4px; }
+  .term { margin-top:30px; width:min(760px, 100%); background:rgba(5,20,18,.6); border:1px solid rgba(45,212,191,.35); border-radius:10px;
+          padding:16px 20px; font-size:13.5px; line-height:1.75; box-shadow: 0 0 60px rgba(45,212,191,.12); backdrop-filter: blur(6px); min-height: 230px; }
+  .term .bar { display:flex; gap:7px; margin-bottom:8px; } .term .bar i { width:11px; height:11px; border-radius:50%; display:block; }
+  .term .bar i:nth-child(1){background:#f43f5e} .term .bar i:nth-child(2){background:#f59e0b} .term .bar i:nth-child(3){background:#2dd4bf}
+  .term .ok { color:var(--teal); } .term .am { color:var(--amber); }
+  .cursor { display:inline-block; width:9px; height:16px; background:var(--teal); vertical-align:-3px; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .stage { position:relative; width:100%; height: min(72vh, 680px); margin-top: 24px; border-radius:18px; border:1px solid rgba(45,212,191,.16);
+           background: radial-gradient(ellipse at 50% 85%, rgba(45,212,191,.10), transparent 60%); cursor: grab; overflow:hidden; }
+  .stage:active { cursor: grabbing; }
+  .stage canvas { width:100%; height:100%; display:block; }
+  .legend { position:absolute; left:20px; top:16px; font-size:12.5px; line-height:1.9; pointer-events:none; }
+  .legend i { display:inline-block; width:8px; height:8px; border-radius:50%; vertical-align:middle; margin-right:9px; box-shadow: 0 0 10px currentColor; }
+  .hint { position:absolute; right:20px; bottom:14px; font-size:11px; letter-spacing:.3em; color:var(--dim); pointer-events:none; }
+  .readout { position:absolute; right:20px; top:16px; text-align:right; font-size:13px; line-height:1.7; pointer-events:none; }
+  .readout b { font-size: 30px; color:#fff; text-shadow: 0 0 18px var(--teal); display:block; letter-spacing:-.02em; }
+  .bignum { height: 42vh; }
+  .caption { font-size: clamp(14px, 1.6vw, 20px); letter-spacing:.3em; text-transform:uppercase; color:#9fe; text-align:center; margin-top: 8px; min-height: 1.4em; transition: opacity .4s; }
+  .pipe { width:100%; margin-top: 34px; }
+  .pipe .node rect { fill: rgba(5,25,22,.85); stroke: var(--teal); stroke-width: 1.4; }
+  .pipe .node text { fill:#dff; font-size: 15px; font-weight: 700; letter-spacing:.06em; }
+  .pipe .node .s { fill:#8aa; font-size:11px; font-weight:500; }
+  .pipe .wire { stroke: rgba(45,212,191,.35); stroke-width: 1.5; fill:none; stroke-dasharray: 2 7; stroke-linecap: round; animation: flow 1s linear infinite; }
+  @keyframes flow { to { stroke-dashoffset: -18; } }
+  .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 24px; margin-top: 44px; perspective: 1000px; }
+  .card { padding: 28px 26px; border-radius: 18px; border:1px solid rgba(45,212,191,.28); background: linear-gradient(150deg, rgba(20,40,38,.85), rgba(0,0,0,.6));
+          transform-style: preserve-3d; transition: transform .15s ease-out, box-shadow .3s; min-height: 220px; position:relative; overflow:hidden; }
+  .card canvas { position:absolute; inset:0; width:100%; height:100%; opacity:.55; pointer-events:none; }
+  .card:hover { box-shadow: 0 30px 80px rgba(45,212,191,.18); }
+  .card > * { position:relative; }
+  .card .ico { font-size: 32px; transform: translateZ(50px); display:block; margin-bottom: 16px; }
+  .card h3 { font-size: 22px; transform: translateZ(40px); margin-bottom: 10px; }
+  .card p { color:#a9bdba; line-height:1.55; transform: translateZ(25px); font-size: 15px; }
+  .card .tag { display:inline-block; margin-top:14px; font-size: 11px; letter-spacing:.25em; color: var(--amber); transform: translateZ(30px); }
+  .row { display:flex; gap: 5vw; align-items:center; flex-wrap: wrap; margin-top: 24px; }
+  .row .stage { flex: 1.2; min-width: 320px; height: 460px; margin-top:0; cursor: default; }
+  .steps { list-style:none; display:grid; gap: 8px; flex: 1; min-width: 300px; }
+  .steps li { font-size: 14.5px; padding: 9px 14px; border-left: 2px solid var(--teal); background: linear-gradient(90deg, rgba(45,212,191,.09), transparent);
+              opacity: 0; transform: translateX(-20px); transition: all .6s; }
+  .steps li.on { opacity:1; transform:none; } .steps li b { color: var(--teal); margin-right: 10px; }
+  .tape { position:relative; z-index:2; border-top:1px solid rgba(45,212,191,.25); border-bottom:1px solid rgba(45,212,191,.25); overflow:hidden; white-space:nowrap; background: rgba(0,0,0,.6); }
+  .tape .run { display:inline-block; padding: 14px 0; animation: tape 40s linear infinite; font-size: 14px; letter-spacing:.18em; }
+  .tape span { margin: 0 26px; color:#bfe; } .tape span b { color: var(--teal); margin-left:8px; font-weight:600; }
+  @keyframes tape { from { transform: translateX(0) } to { transform: translateX(-50%) } }
+  .reveal { opacity:0; transform: translateY(40px); transition: all 1s cubic-bezier(.2,.8,.2,1); } .reveal.on { opacity:1; transform:none; }
+  footer { position:relative; z-index:2; padding: 50px 6vw 70px; color:#5f716f; font-size: 12px; letter-spacing:.06em; line-height:1.8; border-top: 1px solid rgba(45,212,191,.15); }
+  footer b { color:#9fb3b0; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas><div class="vignette"></div>
+<main>
+
+<section class="hero">
+  <div class="kicker mono">// system online · move your mouse through it</div>
+  <canvas class="fx" id="title"></canvas>
+  <div class="sub">An autonomous, rule-based trading machine. Researched on six years of data, stress-tested out of sample, live on a broker. <b>Runs every night.</b></div>
+  <div class="term mono"><div class="bar"><i></i><i></i><i></i></div><div id="lines"></div><span class="cursor"></span></div>
+</section>
+
+<section>
+  <div class="kicker mono">// performance · locked out-of-sample test 2025–2026 · backtest</div>
+  <canvas class="fx bignum" id="bignum"></canvas>
+  <div class="caption mono" id="cap"></div>
+</section>
+
+<section>
+  <div class="kicker mono">// 3D point cloud · equity since 2022 · drag to rotate</div>
+  <h2 class="reveal">$100k as <span class="g">thousands of moving dots.</span></h2>
+  <div class="stage reveal" id="stage"><canvas id="cloud"></canvas>
+    <div class="legend mono"><div style="color:#2dd4bf"><i style="background:#2dd4bf"></i>full system</div><div style="color:#60a5fa"><i style="background:#60a5fa"></i>core only</div><div style="color:#9ca3af"><i style="background:#9ca3af"></i>buy &amp; hold QQQ</div><div style="color:#f59e0b"><i style="background:#f59e0b"></i>locked test</div></div>
+    <div class="hint mono">DRAG TO ROTATE</div></div>
+</section>
+
+<section>
+  <div class="kicker mono">// the dial · core vs. strategies, 0 → 100%</div>
+  <h2 class="reveal">Turn the dial. <span class="g">Watch the risk melt.</span></h2>
+  <p class="lead reveal">Each cluster is one split of the money between the core and all 17 surviving strategies, from 0% to 100% in 5-point steps. Return per year on top, worst drawdown below.</p>
+  <div class="stage reveal" id="dialstage" style="cursor:crosshair"><canvas id="dial"></canvas>
+    <div class="legend mono"><div style="color:#2dd4bf"><i style="background:#2dd4bf"></i>return · training</div><div style="color:#a7f3d0"><i style="background:#a7f3d0"></i>return · locked test</div><div style="color:#f43f5e"><i style="background:#f43f5e"></i>drawdown · training</div><div style="color:#f59e0b"><i style="background:#f59e0b"></i>drawdown · locked test</div></div>
+    <div class="readout mono" id="readout"></div></div>
+</section>
+
+<section>
+  <div class="kicker mono">// the funnel</div>
+  <h2 class="reveal"><span class="g">154</span> strategies went in. <span class="g">17</span> came out.</h2>
+  <div class="row"><div class="stage" id="funstage"><canvas id="fun"></canvas></div>
+  <p class="lead" style="flex:.8;min-width:280px">Every dot is one strategy. At each gate the ones that fail fall away: wrong fit for the ticker, no profit after costs, too few trades, weak profit factor, fragile when a setting is nudged — and finally a locked test on years they had never seen.</p></div>
+</section>
+
+<section>
+  <div class="kicker mono">// architecture</div>
+  <h2 class="reveal">From raw data to <span class="g">your phone.</span></h2>
+  <svg class="pipe reveal" viewBox="0 0 1200 300" id="pipe"></svg>
+</section>
+
+<section>
+  <div class="kicker mono">// nightly run · 19:05 new york</div>
+  <h2 class="reveal">Thirteen steps. <span class="g">Zero emotions.</span></h2>
+  <div class="row"><div class="stage" id="orbstage"><canvas id="orb"></canvas></div><ol class="steps" id="steps"></ol></div>
+</section>
+
+<section>
+  <div class="kicker mono">// defence systems</div>
+  <h2 class="reveal">Built to <span class="g">not blow up.</span></h2>
+  <div class="cards">
+    <div class="card"><canvas></canvas><span class="ico">⛔</span><h3>Kill lines</h3><p>Every strategy has a pre-set drawdown at which the bot switches it off by itself. Decided before anything goes wrong.</p><span class="tag mono">AUTO-SHUTDOWN</span></div>
+    <div class="card"><canvas></canvas><span class="ico">🧠</span><h3>Sealed AI calls</h3><p>An AI reads every Fed statement — fresh instance, no memory, dates hidden. Every call hashed and sealed. It can only advise the core.</p><span class="tag mono">SHA-256 SEALED</span></div>
+    <div class="card"><canvas></canvas><span class="ico">🛡️</span><h3>Risk limits</h3><p>Bad-day stop at 5%, no new borrowing past the worst tested drawdown, and a one-word pause switch.</p><span class="tag mono">HARD LIMITS</span></div>
+    <div class="card"><canvas></canvas><span class="ico">🔁</span><h3>Replay</h3><p>Every real fill is lined up against the backtest, and every cent of difference goes into a named bucket.</p><span class="tag mono">TRACKING GAP</span></div>
+    <div class="card"><canvas></canvas><span class="ico">🔒</span><h3>No look-ahead</h3><p>A guard reruns every signal on cut-off data. A strategy that peeks at tomorrow is rejected before it runs.</p><span class="tag mono">LOOK-AHEAD GUARD</span></div>
+    <div class="card"><canvas></canvas><span class="ico">📲</span><h3>Phone alerts</h3><p>Nightly summary, morning fills, instant failure alerts with the exact step. A missed run pings at 23:30.</p><span class="tag mono">DISCORD</span></div>
+  </div>
+</section>
+
+</main>
+<div class="tape mono"><div class="run" id="tape"></div></div>
+<footer class="mono">
+  <b>42 TRADING</b> · built by Ian with Claude · 2026-11-24<br>
+  Paper trading account (no real money). Performance figures are backtests on 2022–2024 (training) and 2025–2026 (locked test), costs included. Past results are not a promise.
+</footer>
+
+<script>
+const D = {"dates": ["2022-01", "2022-01", "2022-01", "2022-01", "2022-01", "2022-01", "2022-01", "2022-02", "2022-02", "2022-02", "2022-02", "2022-02", "2022-02", "2022-03", "2022-03", "2022-03", "2022-03", "2022-03", "2022-03", "2022-03", "2022-03", "2022-04", "2022-04", "2022-04", "2022-04", "2022-04", "2022-04", "2022-04", "2022-05", "2022-05", "2022-05", "2022-05", "2022-05", "2022-05", "2022-05", "2022-06", "2022-06", "2022-06", "2022-06", "2022-06", "2022-06", "2022-06", "2022-07", "2022-07", "2022-07", "2022-07", "2022-07", "2022-07", "2022-08", "2022-08", "2022-08", "2022-08", "2022-08", "2022-08", "2022-08", "2022-08", "2022-09", "2022-09", "2022-09", "2022-09", "2022-09", "2022-09", "2022-09", "2022-10", "2022-10", "2022-10", "2022-10", "2022-10", "2022-10", "2022-10", "2022-11", "2022-11", "2022-11", "2022-11", "2022-11", "2022-11", "2022-11", "2022-12", "2022-12", "2022-12", "2022-12", "2022-12", "2022-12", "2022-12", "2023-01", "2023-01", "2023-01", "2023-01", "2023-01", "2023-01", "2023-01", "2023-02", "2023-02", "2023-02", "2023-02", "2023-02", "2023-02", "2023-03", "2023-03", "2023-03", "2023-03", "2023-03", "2023-03", "2023-03", "2023-03", "2023-04", "2023-04", "2023-04", "2023-04", "2023-04", "2023-04", "2023-05", "2023-05", "2023-05", "2023-05", "2023-05", "2023-05", "2023-05", "2023-06", "2023-06", "2023-06", "2023-06", "2023-06", "2023-06", "2023-06", "2023-07", "2023-07", "2023-07", "2023-07", "2023-07", "2023-07", "2023-07", "2023-08", "2023-08", "2023-08", "2023-08", "2023-08", "2023-08", "2023-08", "2023-08", "2023-09", "2023-09", "2023-09", "2023-09", "2023-09", "2023-09", "2023-10", "2023-10", "2023-10", "2023-10", "2023-10", "2023-10", "2023-10", "2023-10", "2023-11", "2023-11", "2023-11", "2023-11", "2023-11", "2023-11", "2023-11", "2023-12", "2023-12", "2023-12", "2023-12", "2023-12", "2023-12", "2024-01", "2024-01", "2024-01", "2024-01", "2024-01", "2024-01", "2024-01", "2024-02", "2024-02", "2024-02", "2024-02", "2024-02", "2024-02", "2024-02", "2024-03", "2024-03", "2024-03", "2024-03", "2024-03", "2024-03", "2024-03", "2024-04", "2024-04", "2024-04", "2024-04", "2024-04", "2024-04", "2024-04", "2024-05", "2024-05", "2024-05", "2024-05", "2024-05", "2024-05", "2024-05", "2024-06", "2024-06", "2024-06", "2024-06", "2024-06", "2024-06", "2024-06", "2024-07", "2024-07", "2024-07", "2024-07", "2024-07", "2024-07", "2024-07", "2024-08", "2024-08", "2024-08", "2024-08", "2024-08", "2024-08", "2024-08", "2024-09", "2024-09", "2024-09", "2024-09", "2024-09", "2024-09", "2024-09", "2024-10", "2024-10", "2024-10", "2024-10", "2024-10", "2024-10", "2024-10", "2024-10", "2024-11", "2024-11", "2024-11", "2024-11", "2024-11", "2024-11", "2024-12", "2024-12", "2024-12", "2024-12", "2024-12", "2024-12", "2024-12", "2025-01", "2025-01", "2025-01", "2025-01", "2025-01", "2025-01", "2025-01", "2025-02", "2025-02", "2025-02", "2025-02", "2025-02", "2025-02", "2025-03", "2025-03", "2025-03", "2025-03", "2025-03", "2025-03", "2025-03", "2025-04", "2025-04", "2025-04", "2025-04", "2025-04", "2025-04", "2025-04", "2025-05", "2025-05", "2025-05", "2025-05", "2025-05", "2025-05", "2025-05", "2025-06", "2025-06", "2025-06", "2025-06", "2025-06", "2025-06", "2025-06", "2025-07", "2025-07", "2025-07", "2025-07", "2025-07", "2025-07", "2025-07", "2025-08", "2025-08", "2025-08", "2025-08", "2025-08", "2025-08", "2025-08", "2025-09", "2025-09", "2025-09", "2025-09", "2025-09", "2025-09", "2025-09", "2025-10", "2025-10", "2025-10", "2025-10", "2025-10", "2025-10", "2025-10", "2025-10", "2025-11", "2025-11", "2025-11", "2025-11", "2025-11", "2025-11", "2025-12", "2025-12", "2025-12", "2025-12", "2025-12", "2025-12", "2025-12", "2025-12", "2026-01", "2026-01", "2026-01", "2026-01", "2026-01", "2026-01", "2026-02", "2026-02", "2026-02", "2026-02", "2026-02", "2026-02", "2026-02", "2026-03", "2026-03", "2026-03", "2026-03", "2026-03", "2026-03", "2026-03", "2026-04", "2026-04", "2026-04", "2026-04", "2026-04", "2026-04", "2026-04", "2026-05", "2026-05", "2026-05", "2026-05", "2026-05", "2026-05", "2026-05", "2026-06", "2026-06", "2026-06", "2026-06", "2026-06", "2026-06", "2026-06", "2026-07", "2026-07", "2026-07", "2026-07", "2026-07", "2026-07", "2026-07", "2026-08", "2026-08", "2026-08", "2026-08", "2026-08", "2026-08", "2026-08", "2026-09", "2026-09", "2026-09", "2026-09", "2026-09", "2026-09", "2026-09", "2026-10", "2026-10", "2026-10", "2026-10", "2026-10", "2026-10"], "test_i": 251, "account": [100609, 96185, 96636, 95181, 90600, 90229, 87364, 87622, 85147, 85009, 86083, 88092, 88102, 90330, 91355, 92419, 90668, 90209, 89579, 91081, 89038, 88718, 86138, 87776, 88177, 86959, 84695, 84499, 83969, 82575, 81280, 80879, 82169, 82670, 81743, 82431, 82527, 81166, 82703, 80356, 79914, 79426, 76434, 76949, 75946, 76046, 76585, 77063, 78668, 79690, 80522, 80842, 79239, 78378, 79386, 77838, 76857, 76017, 76741, 75452, 75428, 73250, 74888, 77773, 76426, 75523, 74296, 73355, 74573, 74172, 73804, 75456, 79101, 80066, 78771, 78910, 78743, 80906, 80462, 80152, 79994, 81776, 80906, 81666, 83490, 84173, 85387, 85597, 86815, 86738, 86123, 89545, 88902, 88931, 88502, 85315, 85190, 84776, 85574, 83293, 84218, 86335, 87401, 86659, 90853, 89149, 89100, 90010, 90048, 89099, 90577, 90233, 91404, 92155, 92697, 96230, 94892, 99958, 101169, 102110, 101979, 105824, 106313, 104820, 105488, 107415, 106028, 108246, 111544, 109554, 110222, 111797, 108709, 108964, 106923, 106310, 103908, 107183, 106519, 109692, 108774, 109404, 109489, 107549, 104165, 103353, 105113, 104338, 108019, 107082, 106542, 104363, 100888, 103004, 107769, 108904, 110594, 113572, 114417, 114636, 114510, 113967, 115618, 119563, 120966, 121192, 122524, 119451, 117433, 121449, 121779, 125757, 127386, 128194, 125937, 127957, 131319, 129935, 127798, 131159, 130605, 133712, 134210, 133547, 130041, 133760, 134092, 133796, 133098, 132538, 134233, 129079, 124041, 127843, 129710, 127464, 131314, 132005, 135247, 135941, 134918, 136999, 135787, 139446, 141091, 145075, 145873, 145372, 145251, 149519, 151914, 151487, 146998, 147145, 139004, 138524, 135894, 131706, 136682, 143584, 145334, 145256, 142664, 139806, 135876, 141847, 143231, 146262, 147069, 147053, 145312, 145340, 149098, 148446, 149723, 147510, 150017, 145848, 148829, 156690, 155995, 151571, 153340, 154872, 156992, 159321, 158860, 162406, 157334, 159913, 159771, 155542, 157029, 154139, 156398, 161936, 155833, 158400, 158702, 157504, 160147, 163430, 158606, 154480, 149218, 146559, 146138, 149439, 152626, 150531, 148854, 151810, 147666, 150654, 156381, 161602, 160299, 163160, 157031, 166544, 161983, 161206, 162415, 159422, 161212, 162781, 163351, 166821, 164100, 164831, 169036, 172213, 173656, 174195, 174858, 175990, 178521, 178816, 179625, 174620, 178410, 180410, 182965, 178499, 179469, 180017, 177054, 180906, 182614, 186667, 188003, 189302, 188441, 191364, 192819, 193691, 188932, 191110, 191672, 200057, 199279, 196716, 193145, 197349, 190832, 184979, 192187, 194757, 196548, 197203, 193655, 189554, 195637, 197092, 194115, 196946, 197950, 195743, 192172, 196728, 199825, 197147, 186442, 190930, 187962, 188443, 189811, 189631, 190706, 189777, 186513, 188394, 181789, 189552, 188773, 195526, 197857, 202297, 210570, 212050, 219698, 218767, 223176, 231826, 236624, 237251, 238887, 245577, 247768, 252265, 241166, 240375, 244144, 245822, 237391, 242650, 237224, 240877, 239699, 231708, 234995, 227375, 227844, 241063, 241570, 243472, 245496, 239283, 239214, 242638, 241515, 244507, 243365, 240033, 252341, 254792, 252335, 256917, 260126, 255455, 248282, 244259, 239915], "core": [100609, 96185, 96636, 95181, 90600, 90229, 87364, 87622, 85147, 85009, 86083, 88092, 88102, 90330, 91355, 92419, 90668, 89967, 89206, 90708, 88786, 88469, 85895, 87529, 87929, 86715, 84457, 84262, 83733, 82342, 81051, 80651, 81937, 82437, 81513, 82199, 82295, 80937, 82252, 81594, 80923, 80237, 77227, 76889, 75888, 75988, 76527, 77003, 78603, 79622, 79637, 79956, 78279, 76989, 77994, 76450, 75855, 75722, 75512, 74226, 74202, 72030, 73664, 76541, 75198, 74297, 73073, 72135, 73350, 72950, 72583, 74231, 77865, 78827, 77536, 77674, 77508, 79665, 79222, 78913, 78756, 80532, 79665, 80423, 82242, 82923, 84133, 84343, 85557, 85481, 85001, 88479, 87956, 87993, 87646, 85031, 84942, 84846, 85635, 83384, 84319, 86438, 87506, 86763, 90664, 89249, 89223, 89998, 90037, 89257, 90500, 90226, 91218, 91854, 92320, 95280, 94176, 98425, 99445, 100244, 100148, 103369, 103793, 102560, 103126, 104752, 103606, 105468, 108237, 106583, 107154, 108484, 105912, 106138, 104271, 103657, 101312, 104418, 103754, 106930, 106011, 106642, 106727, 104785, 101397, 100583, 102346, 101618, 104422, 103484, 102943, 100762, 97360, 99402, 104173, 105655, 106864, 109340, 110054, 110253, 110156, 109720, 111102, 114380, 115557, 115753, 116873, 114342, 112684, 116021, 116311, 119622, 120943, 121602, 119821, 121443, 124130, 123042, 121366, 124053, 123624, 126109, 126515, 126007, 123241, 126205, 126486, 126273, 125730, 125303, 126660, 122602, 117923, 121296, 123071, 121407, 125224, 125719, 128801, 129373, 129018, 129808, 128867, 131779, 133101, 136278, 136926, 136549, 136472, 139870, 141787, 140947, 137230, 137386, 130536, 130325, 127824, 123842, 128573, 135136, 136799, 136725, 134261, 131544, 127807, 133484, 134800, 137682, 138449, 138843, 137474, 137517, 140509, 140012, 141045, 139302, 141310, 138016, 140400, 146656, 146117, 142628, 144043, 145278, 146984, 148844, 148498, 151331, 147320, 149386, 149298, 145775, 147189, 144441, 146589, 151855, 146912, 149438, 149844, 149401, 150938, 154101, 150304, 147012, 142010, 139481, 139081, 142223, 145256, 143261, 141665, 144479, 140535, 143378, 148830, 153798, 152557, 155281, 149448, 158501, 154160, 152887, 153869, 151508, 152955, 154223, 154688, 157465, 155328, 155926, 159285, 161738, 162537, 162992, 163541, 164453, 166483, 166731, 167395, 163446, 167412, 169044, 171122, 167991, 168785, 169233, 166911, 169991, 171361, 174601, 175675, 176729, 176071, 178221, 179539, 180422, 176670, 178422, 178883, 185560, 184957, 182948, 180139, 183489, 178343, 173028, 179888, 182334, 184039, 184662, 181285, 177382, 183172, 184557, 181723, 184418, 185373, 183273, 179874, 184211, 187317, 185222, 176611, 180883, 178058, 178516, 179818, 179646, 180670, 179785, 176679, 178469, 172183, 179548, 178811, 185207, 187415, 191621, 198784, 199982, 206050, 205333, 208843, 215690, 219508, 220032, 221342, 226659, 229151, 230982, 222248, 222574, 226528, 229291, 222589, 228810, 224590, 224733, 223617, 216048, 219162, 211944, 212388, 224910, 224655, 224863, 226781, 220896, 220830, 222605, 220371, 223204, 222123, 218966, 230625, 230510, 229524, 233147, 235682, 232046, 226435, 223210, 219095], "hold": [100000, 95603, 96052, 94605, 90052, 85917, 87582, 91737, 88411, 89233, 88660, 85020, 84766, 85015, 83972, 83397, 79210, 85750, 88977, 89572, 91502, 92053, 88264, 84612, 84423, 83291, 79051, 78081, 82157, 74068, 72573, 76317, 71957, 72600, 76843, 76324, 76683, 68649, 67647, 70095, 73037, 69997, 72125, 72185, 71593, 74498, 75419, 76623, 78736, 81016, 79188, 82512, 82038, 78509, 80062, 75177, 73716, 75052, 73349, 72255, 70944, 68645, 68019, 70586, 67326, 65715, 67389, 67329, 71107, 70358, 66470, 66948, 70741, 72403, 71259, 72260, 70196, 73193, 70186, 71449, 69275, 67598, 67051, 66820, 66645, 67848, 69983, 69689, 72468, 73566, 73887, 76787, 76333, 76365, 76064, 73795, 73717, 73634, 74319, 72365, 74968, 76853, 77802, 77142, 80610, 79352, 79329, 80018, 80053, 79359, 80465, 80221, 81103, 81668, 82082, 84715, 83732, 87510, 88417, 89128, 89042, 91906, 92283, 91187, 91690, 93136, 92117, 93772, 96235, 94763, 95271, 96454, 94167, 94368, 92708, 92163, 90078, 92839, 92248, 95073, 94255, 94816, 94892, 93165, 90152, 89430, 90996, 90349, 92843, 92009, 91528, 89588, 86563, 88379, 92621, 93938, 95014, 97215, 97850, 98026, 97941, 97553, 98782, 101696, 102743, 102917, 103913, 101663, 100188, 103155, 103413, 106357, 107531, 108117, 106534, 107976, 110365, 109398, 107908, 110296, 109915, 112125, 112486, 112034, 109574, 112210, 112460, 112270, 111788, 111408, 112614, 109006, 104847, 107846, 109423, 107944, 111337, 111777, 114518, 115027, 114711, 115413, 114577, 117166, 118342, 121166, 121742, 121407, 121338, 124360, 126064, 125317, 122012, 122151, 116060, 115873, 113649, 110109, 114315, 120150, 121630, 121564, 119373, 116957, 113634, 118682, 119852, 122415, 123096, 123446, 122229, 122267, 124927, 124486, 125404, 123855, 125640, 122711, 124831, 130393, 129914, 126812, 128070, 129168, 130684, 132338, 132031, 134550, 130984, 132821, 132742, 129610, 130867, 128424, 130334, 135015, 130621, 132866, 133227, 132833, 134200, 137012, 133636, 130710, 126262, 124014, 119797, 121844, 122157, 124825, 122525, 120255, 107528, 118551, 116383, 112980, 115641, 120182, 122540, 122471, 124140, 131953, 132800, 130762, 132011, 133105, 133507, 135904, 134059, 134576, 137475, 139591, 140282, 140674, 141148, 141934, 143687, 143901, 144474, 141066, 144489, 145897, 147690, 144988, 145673, 146060, 144056, 146715, 147897, 150693, 151620, 152530, 151962, 153818, 154955, 155718, 152479, 153991, 154389, 160152, 159632, 157898, 155473, 158364, 153923, 149335, 155256, 157367, 158839, 159377, 156462, 153094, 158091, 159286, 156840, 159166, 159990, 158178, 155244, 158987, 161668, 159860, 152428, 156115, 153677, 154072, 155196, 155048, 155931, 155168, 152487, 154032, 148606, 150266, 142715, 149540, 154936, 157825, 163725, 164712, 169709, 169119, 172010, 177649, 180794, 181226, 182304, 186683, 188736, 190244, 183051, 183319, 186576, 188851, 183331, 188455, 184979, 185097, 184178, 177944, 180509, 174564, 174930, 185243, 185033, 185205, 186784, 181937, 181883, 183344, 181504, 183838, 182948, 180347, 189950, 189855, 189043, 192028, 194115, 191121, 186499, 183843, 180453], "ret_test": 0.26542842688271695, "dd_test": 0.12785519705565362, "ret_train": 0.15966433233133803, "rpd_test": 2.076008116957339, "end_equity": 239914.85659647087, "ideas": 373, "candidates": 154, "survivors": 17, "tickers": ["SPY", "QQQ", "IWM", "DIA", "XLK", "XLF", "XLE", "XLV", "XLI", "XLY", "XLP", "XLU", "XLB", "XLC", "XLRE", "TLT", "IEF", "SHY", "BIL", "GLD", "SLV", "USO", "DBC", "BTC-USD"], "funnel": [["candidates", 154], ["fits its ticker", 107], ["profitable", 64], ["enough trades", 62], ["profit factor", 38], ["robust neighbors", 29], ["locked test", 17]], "alloc": {"share": [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0], "ret_train": [13.29, 13.08, 12.87, 12.65, 12.43, 12.2, 11.97, 11.74, 11.5, 11.26, 11.01, 10.76, 10.51, 10.25, 9.99, 9.72, 9.45, 9.17, 8.89, 8.61, 8.32], "dd_train": [28.41, 27.3, 26.18, 25.05, 23.9, 22.74, 21.56, 20.37, 19.16, 17.94, 16.71, 15.46, 14.19, 12.91, 11.61, 10.3, 8.97, 7.62, 6.38, 5.51, 5.3], "ret_test": [25.38, 24.52, 23.66, 22.8, 21.93, 21.07, 20.22, 19.36, 18.5, 17.64, 16.79, 15.93, 15.07, 14.22, 13.37, 12.51, 11.66, 10.81, 9.96, 9.11, 8.27], "dd_test": [11.22, 10.7, 10.27, 10.01, 9.74, 9.48, 9.22, 8.96, 8.69, 8.43, 8.16, 7.9, 7.63, 7.37, 7.12, 6.89, 6.66, 6.43, 6.2, 5.96, 5.73]}, "tests": 25, "train": "2022\u20132024", "test": "2025\u20132026"};
+const TAU = Math.PI * 2, DPR = Math.min(2, devicePixelRatio || 1);
+const TEAL = [45, 212, 191], AMBER = [245, 158, 11];
+let MX = -1e9, MY = -1e9;
+addEventListener("mousemove", e => { MX = e.clientX; MY = e.clientY; });
+const visible = new Map();
+const vis = new IntersectionObserver(es => es.forEach(e => visible.set(e.target, e.isIntersecting)), { rootMargin: "100px" });
+function sizeCanvas(c) { const r = c.getBoundingClientRect(); c.width = r.width * DPR; c.height = r.height * DPR; return [c.width, c.height]; }
+function loop(c, fn) { vis.observe(c); let W, H; const fit = () => [W, H] = sizeCanvas(c); fit(); addEventListener("resize", fit);
+  const x = c.getContext("2d"); let t = 0; (function f() { t++; if (visible.get(c) !== false) fn(x, W, H, t); requestAnimationFrame(f); })(); }
+
+/* text -> target points */
+function textPoints(lines, W, H, gap) {
+  const o = document.createElement("canvas"); o.width = W; o.height = H; const g = o.getContext("2d");
+  g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle";
+  let y = H * (lines.length > 1 ? 0.42 : 0.5);
+  for (const [txt, size, weight] of lines) { g.font = `${weight || 900} ${size}px Inter, -apple-system, Helvetica, Arial, sans-serif`; g.fillText(txt, W / 2, y); y += size * 0.95; }
+  const d = g.getImageData(0, 0, W, H).data, pts = [];
+  for (let yy = 0; yy < H; yy += gap) for (let xx = 0; xx < W; xx += gap) if (d[(yy * W + xx) * 4 + 3] > 140) pts.push([xx, yy]);
+  return pts;
+}
+
+/* a swarm that springs to targets, scatters from the mouse and shimmers */
+function Swarm(c, n) {
+  const P = []; for (let i = 0; i < n; i++) P.push({ x: Math.random() * 2000, y: Math.random() * 1200, vx: 0, vy: 0, tx: 0, ty: 0, on: false, s: Math.random(), hot: Math.random() < 0.06 });
+  this.P = P;
+  this.target = pts => { const sh = pts.slice().sort(() => Math.random() - .5);
+    P.forEach((p, i) => { if (i < sh.length) { p.tx = sh[i][0]; p.ty = sh[i][1]; p.on = true; } else { p.on = false; p.tx = Math.random() * 2400 - 200; p.ty = Math.random() * 1400 - 100; } }); };
+  this.draw = (x, W, H, t) => {
+    x.clearRect(0, 0, W, H);
+    const r = c.getBoundingClientRect(), mx = (MX - r.left) * DPR, my = (MY - r.top) * DPR, R = 90 * DPR;
+    x.globalCompositeOperation = "lighter";
+    for (const p of P) {
+      const wob = Math.sin(t * 0.03 + p.s * 40) * 0.6 * DPR;
+      let ax = (p.tx - p.x) * 0.035, ay = (p.ty - p.y) * 0.035 + wob * 0.05;
+      const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+      if (d2 < R * R) { const f = (1 - Math.sqrt(d2) / R) * 6; ax += dx / Math.sqrt(d2 + 1) * f; ay += dy / Math.sqrt(d2 + 1) * f; }
+      p.vx = (p.vx + ax) * 0.82; p.vy = (p.vy + ay) * 0.82; p.x += p.vx; p.y += p.vy;
+      const sp = Math.min(1, Math.hypot(p.vx, p.vy) / 8), col = p.hot ? AMBER : TEAL, a = p.on ? 0.85 : 0.12;
+      x.fillStyle = `rgba(${col[0] + sp * 120},${col[1] + sp * 40},${col[2]},${a})`;
+      x.beginPath(); x.arc(p.x, p.y, (p.on ? 1.7 : 1.1) * DPR, 0, TAU); x.fill();
+    }
+    x.globalCompositeOperation = "source-over";
+  };
+}
+
+/* ---------- background: rotating 3D particle sphere ---------- */
+(() => {
+  const c = document.getElementById("bg"), x = c.getContext("2d"); let W, H, mx = 0, my = 0;
+  const N = 700, P = [];
+  for (let i = 0; i < N; i++) { const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963; P.push([Math.cos(th) * r, y, Math.sin(th) * r]); }
+  const fit = () => { W = c.width = innerWidth * DPR; H = c.height = innerHeight * DPR; }; fit(); addEventListener("resize", fit);
+  addEventListener("mousemove", e => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; });
+  let t = 0;
+  (function draw() {
+    t += 0.002; x.fillStyle = "rgba(0,0,0,0.32)"; x.fillRect(0, 0, W, H);
+    const sc = Math.min(W, H) * 0.46, cx = W * 0.72, cy = H * 0.5;
+    const ay = t + mx * 0.8, ax = 0.35 + my * 0.6, ca = Math.cos(ay), sa = Math.sin(ay), cb = Math.cos(ax), sb = Math.sin(ax);
+    x.globalCompositeOperation = "lighter";
+    for (const [px, py, pz] of P) {
+      const wob = 1 + 0.08 * Math.sin(t * 7 + py * 6 + px * 3);
+      const X = (px * ca - pz * sa) * wob, Z = (px * sa + pz * ca) * wob, Y = py * wob;
+      const Y2 = Y * cb - Z * sb, Z2 = Y * sb + Z * cb, f = 2.6 / (2.6 + Z2), g = (1 - Z2) / 2;
+      x.fillStyle = `rgba(${80 + 100 * g},${200 + 30 * g},${200},${0.12 + 0.45 * g})`;
+      x.beginPath(); x.arc(cx + X * sc * f, cy + Y2 * sc * f, 1.5 * f * DPR, 0, TAU); x.fill();
+    }
+    x.globalCompositeOperation = "source-over";
+    requestAnimationFrame(draw);
+  })();
+})();
+
+/* ---------- hero: particle title ---------- */
+(() => {
+  const c = document.getElementById("title"); const sw = new Swarm(c, 3200);
+  let ready = false;
+  loop(c, (x, W, H, t) => {
+    if (!ready) { sw.target(textPoints([["42 TRADING", Math.min(W * 0.155, H * 0.5), 900]], W, H, Math.max(3, Math.round(4 * DPR)))); ready = true; }
+    sw.draw(x, W, H, t);
+  });
+  addEventListener("resize", () => ready = false);
+})();
+
+/* ---------- terminal ---------- */
+(() => {
+  const L = [["> boot 42-trading --paper", ""], [`  loading ${D.tickers.length} tickers · ${D.dates[0]} → ${D.dates[D.dates.length - 1]}`, ""],
+    ["  core: QQQ above its 200-day line → QQQ, else GLD", ""], [`  ${D.candidates} strategies through 6 gates → ${D.survivors} survivors`, "ok"],
+    ["  look-ahead guard ........................ PASS", "ok"], ["  fed calls sealed (sha-256) .............. OK", "ok"],
+    [`  ${D.tests} tests ................................ PASS`, "ok"], ["  broker: alpaca paper · tick every 30 min", "am"], ["> status: ARMED", "ok"]];
+  const box = document.getElementById("lines"); let i = 0, k = 0, cur;
+  (function type() { if (i >= L.length) return;
+    if (k === 0) { cur = document.createElement("div"); if (L[i][1]) cur.className = L[i][1]; box.appendChild(cur); }
+    cur.textContent = L[i][0].slice(0, ++k);
+    if (k >= L[i][0].length) { i++; k = 0; setTimeout(type, 240); } else setTimeout(type, 12 + Math.random() * 20); })();
+})();
+
+/* ---------- big morphing numbers ---------- */
+(() => {
+  const c = document.getElementById("bignum"), cap = document.getElementById("cap"), sw = new Swarm(c, 2600);
+  const S = [[(D.ret_test * 100).toFixed(1) + "%", "return per year · locked test"], [(D.dd_test * 100).toFixed(1) + "%", "worst drawdown · locked test"],
+             [String(D.ideas), "ideas tested · every failure counted"], [D.candidates + "→" + D.survivors, "strategies in → survivors out"],
+             [String(D.tests), "automated tests guarding the code"]];
+  let k = -1, last = -1e9, size;
+  loop(c, (x, W, H, t) => {
+    if (t - last > 230 || size !== W) { k = (k + 1) % S.length; last = t; size = W;
+      sw.target(textPoints([[S[k][0], Math.min(W * 0.22, H * 0.78), 900]], W, H, Math.max(3, Math.round(4 * DPR))));
+      cap.style.opacity = 0; setTimeout(() => { cap.textContent = S[k][1]; cap.style.opacity = 1; }, 350); }
+    sw.draw(x, W, H, t);
+  });
+})();
+
+/* ---------- 3D equity point cloud ---------- */
+(() => {
+  const st = document.getElementById("stage"), c = document.getElementById("cloud");
+  let ry = -0.6, rx = 0.3, drag = null, auto = true;
+  st.addEventListener("pointerdown", e => { drag = [e.clientX, e.clientY, ry, rx]; auto = false; st.setPointerCapture(e.pointerId); });
+  st.addEventListener("pointermove", e => { if (!drag) return; ry = drag[2] + (e.clientX - drag[0]) * 0.006; rx = Math.max(-.3, Math.min(1.2, drag[3] + (e.clientY - drag[1]) * 0.004)); });
+  st.addEventListener("pointerup", () => { drag = null; setTimeout(() => auto = true, 2500); });
+  const series = [[D.account, [45, 212, 191], 0.5], [D.core, [96, 165, 250], 0], [D.hold, [156, 163, 175], -0.5]];
+  const all = series.flatMap(s => s[0]), lo = Math.min(...all), hi = Math.max(...all), n = D.dates.length;
+  const xs = i => -1.45 + 2.9 * i / (n - 1), ys = v => -0.62 + 1.3 * (v - lo) / (hi - lo);
+  // dots: a tube of points around each curve, plus a dusting below it (the "area")
+  const pts = [];
+  series.forEach(([y, col, z], si) => {
+    for (let i = 0; i < n; i++) {
+      const X = xs(i), Y = ys(y[i]), test = i >= D.test_i;
+      for (let k = 0; k < 7; k++) pts.push({ X, Y, Z: z, j: [Math.random() - .5, Math.random() - .5, Math.random() - .5], col, top: true, test, ph: Math.random() * TAU,
+                                             sx: Math.random() * 6 - 3, sy: Math.random() * 4 - 2, sz: Math.random() * 6 - 3 });
+      if (i % 2 === 0) for (let k = 0; k < 3; k++) { const h = Math.random(); pts.push({ X, Y: -0.62 + (Y + 0.62) * h, Z: z, j: [Math.random() - .5, 0, Math.random() - .5], col, top: false, test, ph: Math.random() * TAU,
+                                             sx: Math.random() * 6 - 3, sy: Math.random() * 4 - 2, sz: Math.random() * 6 - 3 }); }
+    }
+  });
+  for (let k = 0; k < 500; k++) { const Y = -0.62 + Math.random() * 1.35, Z = Math.random() * 1.8 - 0.9;
+    pts.push({ X: xs(D.test_i), Y, Z, j: [0, 0, 0], col: AMBER, top: false, plane: true, ph: Math.random() * TAU, sx: Math.random() * 6 - 3, sy: Math.random() * 4 - 2, sz: Math.random() * 6 - 3 }); }
+  for (let gx = -14; gx <= 14; gx++) for (let gz = -9; gz <= 9; gz++) pts.push({ X: gx * 0.105, Y: -0.66, Z: gz * 0.1, j: [0, 0, 0], col: [45, 212, 191], grid: true, ph: 0, sx: 0, sy: -0.66, sz: 0 });
+  let grow = 0; new IntersectionObserver(e => { if (e[0].isIntersecting && !grow) grow = 0.001; }).observe(st);
+  loop(c, (x, W, H, t) => {
+    if (auto) ry += 0.0025;
+    if (grow > 0 && grow < 1) grow = Math.min(1, grow + 0.006);
+    const e = 1 - Math.pow(1 - grow, 3);
+    const ca = Math.cos(ry), sa = Math.sin(ry), cb = Math.cos(rx), sb = Math.sin(rx), s = Math.min(W, H) * 0.6;
+    x.clearRect(0, 0, W, H); x.globalCompositeOperation = "lighter";
+    for (const p of pts) {
+      const fl = Math.sin(t * 0.04 + p.ph) * 0.012;
+      let px = p.X + p.j[0] * 0.03 + fl, py = p.Y + p.j[1] * 0.03 + (p.top ? Math.cos(t * 0.05 + p.ph) * 0.008 : 0), pz = p.Z + p.j[2] * 0.12;
+      if (!p.grid) { px = p.sx + (px - p.sx) * e; py = p.sy + (py - p.sy) * e; pz = p.sz + (pz - p.sz) * e; }
+      let X = px * ca - pz * sa, Z = px * sa + pz * ca; const Y = py * cb - Z * sb; Z = py * sb + Z * cb;
+      const f = 3.2 / (3.2 + Z); if (f <= 0) continue;
+      const sx = W / 2 + X * s * f, sy = H * 0.58 - Y * s * f;
+      const a = p.grid ? 0.18 : p.plane ? 0.22 + 0.2 * Math.sin(t * 0.05 + p.ph) : p.top ? 0.9 : 0.25;
+      const c2 = p.col, boost = p.test && p.top ? 40 : 0;
+      x.fillStyle = `rgba(${Math.min(255, c2[0] + boost)},${Math.min(255, c2[1] + boost)},${c2[2]},${a})`;
+      x.beginPath(); x.arc(sx, sy, (p.top ? 1.7 : 1.1) * f * DPR, 0, TAU); x.fill();
+    }
+    x.globalCompositeOperation = "source-over";
+    if (e > 0.98) series.forEach(([y, col, z]) => {
+      let X = xs(n - 1) * ca - z * sa, Z = xs(n - 1) * sa + z * ca; const Y = ys(y[n - 1]) * cb - Z * sb; Z = ys(y[n - 1]) * sb + Z * cb; const f = 3.2 / (3.2 + Z);
+      x.fillStyle = `rgb(${col})`; x.font = `600 ${13 * DPR}px ui-monospace,Menlo,monospace`;
+      x.fillText("$" + Math.round(y[n - 1]).toLocaleString("en-US"), W / 2 + X * s * f + 10 * DPR, H * 0.58 - Y * s * f - 8 * DPR);
+    });
+  });
+})();
+
+/* ---------- the dial: dot plot of the core/sleeve split ---------- */
+(() => {
+  const A = D.alloc; if (!A || !A.share) return;
+  const st = document.getElementById("dialstage"), c = document.getElementById("dial"), ro = document.getElementById("readout");
+  const S = [["ret_train", [45, 212, 191]], ["ret_test", [167, 243, 208]], ["dd_train", [244, 63, 94]], ["dd_test", [245, 158, 11]]];
+  const n = A.share.length, maxv = Math.max(...S.flatMap(([k]) => A[k])) * 1.1;
+  const clusters = [];
+  S.forEach(([k, col], si) => A[k].forEach((v, i) => { for (let j = 0; j < 26; j++) clusters.push({ si, i, v, col, dd: k.startsWith("dd"), r: Math.random() * 9 + 2, a: Math.random() * TAU, w: (Math.random() * .03 + .01) * (Math.random() < .5 ? -1 : 1) }); }));
+  let hover = -1, sweep = 0;
+  st.addEventListener("pointermove", e => { const r = st.getBoundingClientRect(); hover = Math.round(((e.clientX - r.left) / r.width - .08) / .84 * (n - 1)); if (hover < 0 || hover >= n) hover = -1; });
+  st.addEventListener("pointerleave", () => hover = -1);
+  loop(c, (x, W, H, t) => {
+    const L = W * .08, R = W * .92, mid = H * .52, top = H * .14, bot = H * .9;
+    const X = i => L + (R - L) * i / (n - 1), Yu = v => mid - (mid - top) * v / maxv, Yd = v => mid + (bot - mid) * v / maxv;
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = "rgba(45,212,191,.15)"; for (let i = 0; i < n; i++) for (let k = 0; k < 40; k++) { x.fillRect(X(i), top + (bot - top) * k / 40, 1 * DPR, 1 * DPR); }
+    x.fillStyle = "rgba(255,255,255,.35)"; for (let k = 0; k < 160; k++) x.fillRect(L + (R - L) * k / 160, mid, 1.5 * DPR, 1.5 * DPR);
+    x.fillStyle = "#7c8b8a"; x.font = `${11 * DPR}px ui-monospace,Menlo,monospace`; x.textAlign = "center";
+    [0, 5, 10, 15, 20].forEach(i => x.fillText(`${Math.round(A.share[i] * 100)}% strategies`, X(i), H * .97));
+    x.textAlign = "left"; x.fillText("RETURN / YEAR ↑", L, top - 14 * DPR); x.fillText("WORST DRAWDOWN ↓", L, bot + 2 * DPR);
+    const cur = hover >= 0 ? hover : Math.floor(sweep) % n; sweep += 0.03;
+    x.globalCompositeOperation = "lighter";
+    for (const p of clusters) {
+      p.a += p.w; const cx = X(p.i), cy = p.dd ? Yd(p.v) : Yu(p.v), on = p.i === cur;
+      const rr = p.r * DPR * (on ? 1.9 : 1) * (1 + .15 * Math.sin(t * .05 + p.a));
+      x.fillStyle = `rgba(${p.col},${on ? .95 : .55})`;
+      x.beginPath(); x.arc(cx + Math.cos(p.a) * rr, cy + Math.sin(p.a) * rr * .7, (on ? 2.1 : 1.5) * DPR, 0, TAU); x.fill();
+    }
+    x.globalCompositeOperation = "source-over";
+    x.strokeStyle = "rgba(255,255,255,.25)"; x.setLineDash([2 * DPR, 6 * DPR]); x.beginPath(); x.moveTo(X(cur), top); x.lineTo(X(cur), bot); x.stroke(); x.setLineDash([]);
+    ro.innerHTML = `<span>core ${Math.round((1 - A.share[cur]) * 100)}% · strategies ${Math.round(A.share[cur] * 100)}%</span><b>${A.ret_test[cur].toFixed(1)}% / yr</b>
+      <span>locked test · drawdown ${A.dd_test[cur].toFixed(1)}%</span><br><span>training ${A.ret_train[cur].toFixed(1)}% / yr · drawdown ${A.dd_train[cur].toFixed(1)}%</span>`;
+  });
+})();
+
+/* ---------- the funnel: falling dots ---------- */
+(() => {
+  const c = document.getElementById("fun"), F = D.funnel, N = F[0][1];
+  const fate = []; for (let g = 1; g < F.length; g++) for (let k = 0; k < F[g - 1][1] - F[g][1]; k++) fate.push(g);
+  while (fate.length < N) fate.push(F.length);                          // survivors
+  fate.sort(() => Math.random() - .5);
+  const dots = fate.map((f, i) => ({ f, x: Math.random(), y: -Math.random() * .4, vx: 0, vy: 0, out: false, ph: Math.random() * TAU }));
+  let clock = 0;
+  loop(c, (x, W, H, t) => {
+    clock += 1; if (clock > 900) { clock = 0; dots.forEach(d => { d.y = -Math.random() * .4; d.x = Math.random(); d.out = false; d.vx = 0; d.vy = 0; }); }
+    const gy = g => .08 + .78 * g / (F.length - 1), Lx = W * .30, Rx = W * .96;
+    x.clearRect(0, 0, W, H);
+    x.font = `${11 * DPR}px ui-monospace,Menlo,monospace`;
+    F.forEach(([lab, n], g) => { const y = gy(g) * H; x.fillStyle = "rgba(45,212,191,.25)"; for (let k = 0; k < 90; k++) x.fillRect(Lx + (Rx - Lx) * k / 90, y, 1.5 * DPR, 1.5 * DPR);
+      x.fillStyle = g === F.length - 1 ? "#f59e0b" : "#9fb3b0"; x.textAlign = "right"; x.fillText(`${lab}  ${n}`, Lx - 12 * DPR, y + 4 * DPR); });
+    x.globalCompositeOperation = "lighter";
+    for (const d of dots) {
+      const stopG = d.f, limit = stopG >= F.length ? gy(F.length - 1) + .06 : gy(stopG);
+      if (!d.out) { d.vy = Math.min(.004, d.vy + .00008); d.y += d.vy;
+        const width = 1 - .55 * Math.min(1, Math.max(0, d.y) / .9); d.x += ((.5 + (d.x - .5) * width) - d.x) * .02 + Math.sin(clock * .03 + d.ph) * .0006;
+        if (d.y >= limit) { if (stopG >= F.length) { d.y = limit; d.vy = 0; } else { d.out = true; d.vx = (d.x < .5 ? -1 : 1) * (.002 + Math.random() * .003); } } }
+      else { d.x += d.vx; d.y += .0015; }
+      const surv = stopG >= F.length, px = Lx + (Rx - Lx) * d.x, py = d.y * H;
+      const col = d.out ? `rgba(244,63,94,${Math.max(0, .7 - Math.abs(d.x - .5))})` : surv && d.vy === 0 ? `rgba(245,158,11,${.75 + .25 * Math.sin(clock * .08 + d.ph)})` : "rgba(45,212,191,.9)";
+      x.fillStyle = col; x.beginPath(); x.arc(px, py, (surv && d.vy === 0 ? 4 : 2.2) * DPR, 0, TAU); x.fill();
+    }
+    x.globalCompositeOperation = "source-over";
+  });
+})();
+
+/* ---------- the orb next to the steps: 13 rings of dots ---------- */
+(() => {
+  const c = document.getElementById("orb"), P = [];
+  for (let r = 0; r < 13; r++) { const lat = -1.2 + 2.4 * r / 12; for (let k = 0; k < 60; k++) P.push([lat, k / 60 * TAU, r]); }
+  loop(c, (x, W, H, t) => {
+    x.clearRect(0, 0, W, H); const s = Math.min(W, H) * .4, ay = t * .006, lit = Math.floor(t / 40) % 13;
+    x.globalCompositeOperation = "lighter";
+    for (const [lat, lon, r] of P) { const cl = Math.cos(lat), X = cl * Math.cos(lon + ay + r * .2), Y = Math.sin(lat), Z = cl * Math.sin(lon + ay + r * .2);
+      const Y2 = Y * .96 - Z * .28, Z2 = Y * .28 + Z * .96, f = 2.6 / (2.6 + Z2), on = r === lit;
+      x.fillStyle = on ? `rgba(245,158,11,${.6 + .4 * f})` : `rgba(45,212,191,${.15 + .45 * (1 - Z2) / 2})`;
+      x.beginPath(); x.arc(W / 2 + X * s * f, H / 2 + Y2 * s * f, (on ? 2.4 : 1.4) * f * DPR, 0, TAU); x.fill(); }
+    x.globalCompositeOperation = "source-over";
+    document.querySelectorAll("#steps li").forEach((li, i) => li.style.borderLeftColor = i === lit ? "#f59e0b" : "");
+  });
+})();
+
+/* ---------- reveal, steps, cards, pipeline, tape ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; e.target.classList.add("on");
+  if (e.target.id === "steps") e.target.querySelectorAll("li").forEach((li, j) => setTimeout(() => li.classList.add("on"), j * 120)); }), { threshold: .2 });
+document.querySelectorAll(".reveal").forEach(n => io.observe(n));
+const steps = ["Lock — never two runs at once", "Calendar — trading day?", "Account — equity and margin", "Reconcile — broker vs. state, to the share",
+  "Data — fresh closes", "Kill check — any strategy past its line?", "Regime — above or below the 200-day line", "Signals — the exact backtest code",
+  "AI call — active Fed call?", "Limits — pause, bad day, borrowing stop", "Plan & risk — whole shares, 105% cap", "Orders — market-on-open, idempotent IDs", "Log — state, dashboard, phone"];
+const ol = document.getElementById("steps");
+steps.forEach((s, i) => { const li = document.createElement("li"); const [a, b] = s.split(" — "); li.innerHTML = `<b>${String(i + 1).padStart(2, "0")}</b>${a} <span style="color:#7c8b8a">— ${b}</span>`; ol.appendChild(li); });
+io.observe(ol);
+
+document.querySelectorAll(".card").forEach(cd => {
+  cd.addEventListener("mousemove", e => { const r = cd.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5;
+    cd.style.transform = `rotateY(${px * 18}deg) rotateX(${-py * 14}deg) translateZ(10px)`; });
+  cd.addEventListener("mouseleave", () => cd.style.transform = "");
+  const cv = cd.querySelector("canvas"), dots = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: Math.random() * .002 + .0005, p: Math.random() * TAU }));
+  loop(cv, (x, W, H, t) => { x.clearRect(0, 0, W, H); for (const d of dots) { d.y -= d.v; if (d.y < 0) { d.y = 1; d.x = Math.random(); }
+    x.fillStyle = `rgba(45,212,191,${.35 + .35 * Math.sin(t * .05 + d.p)})`; x.beginPath(); x.arc(d.x * W, d.y * H, 1.3 * DPR, 0, TAU); x.fill(); } });
+});
+
+(() => {
+  const s = document.getElementById("pipe"), NS = "http://www.w3.org/2000/svg";
+  const mk = (t, a, p) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); (p || s).appendChild(e); return e; };
+  const nodes = [["DATA", "24 tickers"], ["SIGNALS", "one codebase"], ["GATES", "6 filters"], ["LOCKED TEST", "unseen years"], ["BOT", "nightly"], ["BROKER", "alpaca paper"], ["PHONE", "alerts"]];
+  const w = 140, gap = (1200 - 40 - nodes.length * w) / (nodes.length - 1);
+  nodes.forEach(([a, b], i) => {
+    const X = 20 + i * (w + gap), Y = i % 2 ? 170 : 60;
+    if (i) { const pX = 20 + (i - 1) * (w + gap) + w, pY = (i - 1) % 2 ? 170 : 60;
+      const d = `M${pX},${pY + 35} C${pX + gap / 2},${pY + 35} ${X - gap / 2},${Y + 35} ${X},${Y + 35}`;
+      mk("path", { d, class: "wire" });
+      for (let k = 0; k < 6; k++) { const dot = mk("circle", { r: k ? 1.6 : 3, fill: k ? "#2dd4bf" : "#f59e0b", opacity: k ? .7 : 1 });
+        mk("animateMotion", { dur: "1.8s", begin: `${-k * .3 - i * .2}s`, repeatCount: "indefinite", path: d }, dot); } }
+    const g = mk("g", { class: "node" }); mk("rect", { x: X, y: Y, width: w, height: 70, rx: 10 }, g);
+    mk("text", { x: X + w / 2, y: Y + 32, "text-anchor": "middle" }, g).textContent = a;
+    mk("text", { x: X + w / 2, y: Y + 52, "text-anchor": "middle", class: "s" }, g).textContent = b;
+  });
+})();
+
+(() => { const role = { QQQ: "ENGINE", GLD: "SAFE HAVEN", BIL: "CASH", USO: "DIP-BUY", "BTC-USD": "WATCH ONLY" };
+  const items = D.tickers.map(t => `<span>${t}<b>${role[t] || "SCANNED"}</b></span>`).join(""); document.getElementById("tape").innerHTML = items + items; })();
+</script>
+</body>
+</html>
