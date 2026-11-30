@@ -97,11 +97,12 @@
   main { grid-template-columns: minmax(0, 1fr); }
   html, body { overflow-x: clip; }
   a, code { overflow-wrap: anywhere; }
-  .figw, .tw { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .figw, .tw, .chart, .bars { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .grid2 > *, .grid3 > *, .grid4 > *, .card { min-width: 0; }
   @media (max-width: 640px) {
     main { padding: 24px 12px 80px; }
     .panel { padding: 20px 16px; }
-    .figw svg.fig { width: 640px; max-width: none; }
+    .figw svg.fig, .chart svg, .bars svg { width: 640px; max-width: none; }
     .table th { white-space: normal; }
     .stat b { font-size: 24px; }
   }
