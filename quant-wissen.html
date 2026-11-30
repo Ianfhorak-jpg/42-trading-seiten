@@ -75,6 +75,8 @@
   body.drawing, body.drawing * { user-select: none; cursor: crosshair; }
 
   main { grid-template-columns: minmax(0, 1fr); }   /* wide tables scroll inside their box, not the page */
+  html, body { overflow-x: clip; }                   /* nothing may widen the page on a phone */
+  a, code { overflow-wrap: anywhere; }               /* long source URLs break instead of pushing the page wider */
   main > .panel { min-width: 0; }
   .panel h1 { margin: 0 0 4px; font-size: 34px; font-weight: 680; letter-spacing: -0.02em; }
   .panel h2 { margin: 0 0 14px; }
@@ -149,7 +151,7 @@
 <section class="panel hero" id="start">
   <div class="kicker">42 Trading · Quant-Wissen</div>
   <h2>Vom Tagesbalken zur Sekunde</h2>
-  <p class="sub">Stand 28.11.2026 · elf Teile auf einer Seite ·
+  <p class="sub">Stand 30.11.2026 · elf Teile auf einer Seite ·
     <a href="index.html">← Dashboard</a> · <a href="erklaerung.html">Erklärung des Systems</a></p>
   <p class="lead">Ians Ziel: 42 Trading soll irgendwann jede Sekunde ein Signal bekommen – profitabel und mit
     kalkuliertem Risiko. Die elf Teile sind die Wissensbasis dafür: Mathe, Mikrostruktur, Einbauplan, Statistik,
