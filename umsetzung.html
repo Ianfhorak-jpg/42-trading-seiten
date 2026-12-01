@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>42 Trading · Umsetzung</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f5,#0e1512);--ink:light-dark(#12201b,#e8efe9);--card:light-dark(#fff,#16211c);--line:light-dark(#d9e0db,#26332d);--acc:#0f766e;--warn:light-dark(#9a3412,#fdba74);--ok:light-dark(#166534,#86efac)}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:760px;margin:0 auto;padding:clamp(28px,6vw,64px) 18px 80px}
+a{color:var(--acc)}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.08;margin:0 0 8px}
+h2{font-size:23px;margin:44px 0 10px}
+p.sub{margin:0 0 28px;opacity:.75}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:14px 0}
+.box b.t{display:block;font-size:19px;color:var(--acc);margin-bottom:4px}
+.step{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.n{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px}
+.tag{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;border:1px solid var(--line);margin:6px 6px 0 0;opacity:.85}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;text-transform:uppercase;letter-spacing:.04em;opacity:.7}
+td.r{text-align:right;white-space:nowrap}
+tr.now td{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.no{color:var(--warn);font-weight:600}
+.yes{color:var(--ok);font-weight:600}
+ul{padding-left:22px}
+li{margin:4px 0}
+.ok{border:2px solid var(--acc)}
+footer{margin-top:40px;font-size:14px;opacity:.6}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html">← 42 Trading</a></p>
+<h1>Umsetzung: wie wir das System testen</h1>
+<p class="sub">Die Kurzfassung zum Quant-Wissen. Nur das, was du für dein Okay brauchst. Lesezeit etwa 5 Minuten.</p>
+
+<div class="box">
+<b class="t">In drei Sätzen</b>
+Wir machen den Bot nicht auf einmal schneller, sondern gehen Stufe für Stufe von „ein Signal pro Tag“ in Richtung Minuten.
+Jede Stufe muss einen harten Test bestehen, bevor die nächste beginnt. Die ersten drei Schritte ändern <b>nichts</b> am laufenden Bot.
+Sie messen und forschen nur.
+</div>
+
+<h2>Was „testen“ hier heißt</h2>
+<p>Jede Idee muss durch drei Prüfungen, in dieser Reihenfolge:</p>
+<div class="box"><b class="t">1 · Training (2022–2024)</b>Wir probieren die Idee an alten Kursen aus. Hier darf man herumprobieren. Jeder Versuch wird trotzdem gezählt, auch die Fehlschläge.</div>
+<div class="box"><b class="t">2 · Gesperrter Test (2025–2026)</b>Diese Jahre hat die Idee nie gesehen. Wir schauen <b>genau einmal</b> hinein. Wer zweimal schaut, schummelt, weil er dann an der Idee schraubt, bis sie passt.</div>
+<div class="box"><b class="t">3 · Paper-Konto (Spielgeld bei Alpaca)</b>Die Idee läuft live mit, aber ohne echtes Geld. Erst wenn Paper und Backtest für dieselben Tage zusammenpassen, glauben wir dem Ergebnis.</div>
+<p>Dazu kommt eine wichtige Regel: <b>Wir rechnen mit doppelten Kosten.</b> Was nur mit billigen Kosten funktioniert, funktioniert in echt meistens nicht.</p>
+
+<h2>Warum nicht gleich jede Sekunde?</h2>
+<p>Bei jedem Kauf und Verkauf zahlst du einen kleinen Betrag, nämlich den Abstand zwischen Kauf- und Verkaufspreis. Je kürzer der Zeitschritt, desto kleiner die Bewegung, und desto mehr davon frisst die Gebühr.</p>
+<div class="tw"><table>
+<tr><th>Zeitschritt</th><th class="r">so oft musst du richtig liegen</th></tr>
+<tr class="now"><td>1 Tag (heute)</td><td class="r">50,4 %</td></tr>
+<tr><td>1 Stunde</td><td class="r">51,1 %</td></tr>
+<tr><td>15 Minuten</td><td class="r">52,2 %</td></tr>
+<tr><td>5 Minuten</td><td class="r">53,7 %</td></tr>
+<tr><td>1 Minute</td><td class="r">58,3 %</td></tr>
+<tr><td>10 Sekunden</td><td class="r">70,4 %</td></tr>
+<tr><td>1 Sekunde</td><td class="r no">unmöglich</td></tr>
+</table></div>
+<p style="font-size:15px;opacity:.8">Gerechnet für SPY über Alpaca mit einem mittleren Abstand von 2 Cent. Bei einer Sekunde ist die Gebühr größer als die ganze Bewegung, deshalb gewinnt man da nie, egal wie gut die Vorhersage ist. „Jede Sekunde“ nutzen wir deshalb zum <b>Aufpassen</b> (Stopps, Notbremse), nicht zum Handeln.</p>
+
+<h2>Die Stufenleiter</h2>
+<div class="tw"><table>
+<tr><th>Stufe</th><th>Zeitschritt</th><th>erst weiter, wenn …</th></tr>
+<tr class="now"><td>0</td><td>Tag (heute)</td><td>3 Monate Paper ohne Fehlalarm</td></tr>
+<tr><td>1</td><td>Tag, Kosten gemessen</td><td>mindestens 50 Käufe/Verkäufe nachgemessen</td></tr>
+<tr><td>2</td><td>Stunde, 1 Trade pro Tag</td><td>voller Test mit doppelten Kosten bestanden, 3 Monate Paper</td></tr>
+<tr><td>3</td><td>15 / 5 Minuten, höchstens 5 Trades pro Tag</td><td>Gewinn je Trade ≥ 3× Kosten, Bot 1 Monat ohne Absturz</td></tr>
+<tr><td>4</td><td>1 Minute</td><td>nötige Trefferquote im gesperrten Test klar übertroffen</td></tr>
+<tr><td>5</td><td>Sekunden</td><td>nur Überwachung, kein Handeln</td></tr>
+</table></div>
+<p>Ehrlich gesagt: Stufe 3 ist realistisch, Stufe 4 wahrscheinlich nicht. Wenn wir bei 5 Minuten stehen bleiben, ist das ein gutes Ergebnis.</p>
+
+<h2>Was ich nach deinem Okay mache</h2>
+
+<div class="box step"><div class="n">1</div><div>
+<b>Echte Kosten messen.</b> Ich vergleiche jeden Kauf und Verkauf im Paper-Konto mit dem offiziellen Eröffnungskurs desselben Tages. So wissen wir, was ein Trade <i>wirklich</i> kostet, statt die angenommenen 0,05 % zu raten.<br>
+<span class="tag">ändert den Bot nicht</span><span class="tag">Ergebnis: Tabelle „Kosten je Ticker“ im Dashboard</span>
+</div></div>
+
+<div class="box step"><div class="n">2</div><div>
+<b>Minutendaten holen.</b> Ich lade die Kurse von SPY und QQQ im Minutentakt seit Juli 2020 von Alpaca auf deine externe Festplatte und prüfe sie auf Lücken, Zeitumstellung und halbe Handelstage. Die Jahre 2025–2026 bleiben dabei <b>zu</b>, für den gesperrten Test.<br>
+<span class="tag">braucht die Festplatte</span><span class="tag">ändert den Bot nicht</span><span class="tag">Ergebnis: Prüfbericht</span>
+</div></div>
+
+<div class="box step"><div class="n">3</div><div>
+<b>Erste Minuten-Idee testen.</b> Die bekannteste Intraday-Idee aus der Forschung: Wie sich der Markt bis 10:00 bewegt hat, sagt die letzte halbe Stunde voraus. Signal um 10:00, Kauf um 15:30 New Yorker Zeit, nur kaufen, nie leerverkaufen. Volle drei Prüfungen, doppelte Kosten, gezählt als Idee.<br>
+<span class="tag">ändert den Bot nicht</span><span class="tag">Ergebnis: „bestanden“ oder „nicht bestanden“, beides zählt als Erfolg</span>
+</div></div>
+
+<p>Erst wenn Schritt 3 besteht, lohnt es sich, einen schnelleren Bot zu bauen. Dafür frage ich dich dann <b>noch einmal extra</b>.</p>
+
+<h2>Was dein Okay erlaubt und was nicht</h2>
+<div class="box ok">
+<p class="yes" style="margin:0 0 6px">Erlaubt:</p>
+<ul>
+<li>Die drei Schritte oben: messen, Daten laden, eine Idee testen</li>
+<li>Dateien in <code>research/</code>, <code>results/</code> und auf der Festplatte</li>
+<li>Ein neuer Abschnitt im Dashboard mit den Ergebnissen</li>
+</ul>
+<p class="no" style="margin:14px 0 6px">Nicht erlaubt (dafür brauche ich ein eigenes Ja):</p>
+<ul>
+<li>Den laufenden Bot oder seine Regeln ändern</li>
+<li>Echtes Geld. Es bleibt alles Paper Trading.</li>
+<li>Bezahlte Daten (z. B. 99 $ pro Monat für Echtzeitkurse)</li>
+</ul>
+</div>
+
+<h2>Für heute Abend</h2>
+<ul>
+<li><b>Festplatte anstecken.</b> Die braucht Schritt 2.</li>
+<li><b>Börse offen?</b> Keiner der drei Schritte braucht sie, die arbeiten mit gespeicherten Kursen. Zuschauen kannst du trotzdem: Die Börse in New York ist von 15:30 bis 22:00 Wiener Zeit offen.</li>
+<li><b>Dann schreibst du mir „Okay“</b>, und ich fange mit Schritt 1 an.</li>
+</ul>
+
+<div class="box">
+<b class="t">Stand des Bots (gestern Abend, 30.11.)</b>
+Läuft ohne Fehler. Spielgeld-Konto: 100.039 $ (Start 100.000 $). Kern hält gerade GLD (Gold). Keine Order nötig.
+</div>
+
+<footer>Quelle: Quant-Wissen Teil 03 (Einbauplan) und Teil 11 (Handbuch). Paper Trading, kein echtes Geld. Keine Anlageberatung.</footer>
+</main>
+</body>
+</html>
