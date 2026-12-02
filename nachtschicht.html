@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>42 Trading · Nachtschicht</title>
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f6f7f5,#0e1512);--card:light-dark(#fcfcfb,#1a1a19);--ink:light-dark(#0b0b0b,#f0efec);
+ --ink2:light-dark(#52514e,#c3c2b7);--line:light-dark(#e4e3df,#383835);--acc:#0f766e;
+ --pos:light-dark(#2a78d6,#3987e5);--neg:light-dark(#e34948,#e66767);--ok:#0ca30c}
+*{box-sizing:border-box}html,body{overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:980px;margin:0 auto;padding:clamp(24px,5vw,56px) 16px 80px}
+a{color:var(--acc)}
+h1{font-size:clamp(30px,6vw,44px);line-height:1.1;margin:0 0 6px}
+h2{font-size:21px;margin:0 0 2px}
+.sub{color:var(--ink2);margin:0 0 24px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-size:30px;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi span{color:var(--ink2);font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:14px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:14px;min-width:0}
+.box p.h{color:var(--ink2);font-size:14px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:minmax(70px,34%) 1fr;gap:10px;align-items:center;min-height:26px;cursor:default}
+.row .l{font-size:14px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{position:relative;height:22px}
+.bar{position:absolute;top:4px;height:14px;border-radius:4px}
+.zero{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.v{position:absolute;top:1px;font-size:13px;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.row:hover .l{color:var(--ink)}
+#tip{position:fixed;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);
+ border-radius:8px;padding:6px 10px;font-size:13px;box-shadow:0 4px 14px #0002;display:none;z-index:9;max-width:280px}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ok{color:var(--ok);font-weight:600}
+.note{font-size:14px;color:var(--ink2)}
+footer{margin-top:36px;font-size:13px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+<p><a href="index.html">← 42 Trading</a></p>
+<h1>Nachtschicht</h1>
+<p class="sub">Was der Bot jede Nacht an neuen Systemen testet. Wird nach jeder Nacht automatisch neu gebaut. Stand: <span id="stand"></span>. Nur Spielgeld-Forschung, keine Anlageberatung.</p>
+
+<div class="kpis" id="kpis"></div>
+
+<div class="box"><h2>Der Trichter</h2><p class="h">Wie viele Systeme nach jedem Tor noch übrig sind. Ganz unten steht, was alle Tore geschafft hat.</p><div id="trichter"></div></div>
+
+<div class="box"><h2>Bestanden</h2><p class="h">Alle Tore geschafft, auch den gesperrten Test 2025–2026. Das heißt noch nicht „gut“: erst Monate im Paper-Konto entscheiden.</p><div id="bestanden"></div></div>
+
+<div class="grid">
+<div class="box"><h2>Nach Kerzenlänge</h2><p class="h">Mittlere Rendite pro Jahr im Training (Median). Blau = Plus, Rot = Minus.</p><div id="kerze"></div></div>
+<div class="box"><h2>Nach Einstieg</h2><p class="h">Welche Kaufregel im Schnitt am besten lief (Training).</p><div id="einstieg"></div></div>
+<div class="box"><h2>Nach Ticker</h2><p class="h">Median-Rendite im Training je Aktie oder Fonds.</p><div id="ticker"></div></div>
+<div class="box"><h2>Nach Filter</h2><p class="h">Nur Baukasten-Systeme: Hilft ein Filter?</p><div id="filter"></div></div>
+<div class="box"><h2>Nach Ausstieg</h2><p class="h">Nur Baukasten-Systeme: Wann verkaufen?</p><div id="ausstieg"></div></div>
+<div class="box"><h2>Pro Nacht</h2><p class="h">So viele Systeme wurden getestet; ✓ = davon bestanden.</p><div id="naechte"></div></div>
+</div>
+
+<div class="box"><h2>Die 20 stärksten im Training</h2><p class="h">Sortiert nach t-Wert: wie sicher der Gewinn im Training kein Zufall war. Ab 3 wird es interessant.</p><div class="tw" id="top"></div></div>
+
+<p class="note"><b>Wie man das liest:</b> Training = 2022–2024, hier darf probiert werden. Gesperrter Test = 2025–2026, jedes System schaut genau einmal hinein. Kosten sind doppelt so hoch angesetzt wie gemessen. Weil sehr viele Systeme getestet werden, gelten für den Baukasten strengere Tore (t ≥ 3 im Training, t ≥ 2 im Test), sonst rutschen Glückstreffer durch.</p>
+<footer>42 Trading · Nachtschicht · Paper Trading, kein echtes Geld. Keine Anlageberatung.</footer>
+</main>
+<div id="tip" role="tooltip"></div>
+<script id="daten" type="application/json">{"stand": "02.12.2026 22:47", "kpi": {"getestet": 4080, "naechte": 1, "bestanden": 2, "bester_t": 2.79, "gezaehlt": 4465}, "trichter": [{"label": "getestet", "wert": 4080}, {"label": "Training im Plus", "wert": 1234}, {"label": "genug Trades", "wert": 1174}, {"label": "Profit-Faktor ≥ 1,3", "wert": 150}, {"label": "t-Wert ≥ 3 (nur Baukasten)", "wert": 4}, {"label": "Nachbarn im Plus", "wert": 4}, {"label": "gesperrter Test bestanden", "wert": 2}], "kerze": [{"label": "60", "wert": -0.0185, "n": 611}, {"label": "30", "wert": -0.0189, "n": 796}, {"label": "15", "wert": -0.0174, "n": 966}, {"label": "5", "wert": -0.0494, "n": 920}, {"label": "1", "wert": -0.1704, "n": 787}], "ticker": [{"label": "QQQ", "wert": -0.001, "n": 455}, {"label": "SPY", "wert": -0.0088, "n": 448}, {"label": "NVDA", "wert": -0.0105, "n": 385}, {"label": "IWM", "wert": -0.0303, "n": 389}, {"label": "AMZN", "wert": -0.0311, "n": 388}, {"label": "AAPL", "wert": -0.0373, "n": 407}, {"label": "MSFT", "wert": -0.0452, "n": 409}, {"label": "AMD", "wert": -0.063, "n": 360}, {"label": "META", "wert": -0.0667, "n": 424}, {"label": "TSLA", "wert": -0.1015, "n": 415}], "einstieg": [{"label": "eröffnung-halten", "wert": 0.0811, "n": 6}, {"label": "eröffnungs-ausbruch", "wert": 0.0594, "n": 6}, {"label": "ausbruch-volumen", "wert": 0.0402, "n": 8}, {"label": "eroeffnung", "wert": 0.015, "n": 494}, {"label": "momentum-trend", "wert": 0.01, "n": 6}, {"label": "eröffnung-trend", "wert": 0.0039, "n": 6}, {"label": "lücke-folgen", "wert": 0.0014, "n": 6}, {"label": "luecke", "wert": -0.0004, "n": 471}, {"label": "ausbruch", "wert": -0.0117, "n": 773}, {"label": "momentum", "wert": -0.0535, "n": 757}, {"label": "rsi_tief", "wert": -0.0576, "n": 767}, {"label": "vwap-rueckkehr", "wert": -0.0601, "n": 10}, {"label": "vwap_unter", "wert": -0.0819, "n": 758}, {"label": "rsi-rueckkehr", "wert": -0.0953, "n": 10}], "filter": [{"label": "unter200", "wert": -0.0102, "n": 512}, {"label": "vola_tief", "wert": -0.0192, "n": 485}, {"label": "volumen", "wert": -0.0295, "n": 491}, {"label": "nachmittag", "wert": -0.0303, "n": 475}, {"label": "vormittag", "wert": -0.0357, "n": 499}, {"label": "vola_hoch", "wert": -0.04, "n": 490}, {"label": "trend200", "wert": -0.0506, "n": 542}, {"label": "keiner", "wert": -0.0593, "n": 506}], "ausstieg": [{"label": "tagesschluss", "wert": -0.0182, "n": 626}, {"label": "ziel", "wert": -0.0235, "n": 680}, {"label": "stopp1", "wert": -0.0329, "n": 695}, {"label": "stopp2", "wert": -0.0367, "n": 658}, {"label": "gegensignal", "wert": -0.0395, "n": 706}, {"label": "kerzen6", "wert": -0.0559, "n": 635}], "naechte": [{"label": "2026-12-02", "wert": 4080, "ok": 2}], "top": [{"name": "nacht A20261202 AMD luecke(0.01) +vola_tief →gegensignal 30min", "train_rendite_jahr": 0.122666247, "train_t": 2.7867121865, "train_trades_pro_tag": 0.05, "gestoppt_an": "genug Trades", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 NVDA momentum(12) +vola_tief →tagesschluss 15min", "train_rendite_jahr": 0.3338294767, "train_t": 2.6925796221, "train_trades_pro_tag": 0.51, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht N2 QQQ AUSBRUCH-VOLUMEN 60min (hoch=20, tief=10, faktor=1.5)", "train_rendite_jahr": 0.0730443904, "train_t": 2.6003751606, "train_trades_pro_tag": 0.16, "gestoppt_an": "gesperrter Test", "test_rendite_jahr": -0.0035936996, "test_t": -0.0554544015}, {"name": "nacht A20261202 AMD luecke(0.005) +vola_tief →stopp1 30min", "train_rendite_jahr": 0.1329417948, "train_t": 2.5362317718, "train_trades_pro_tag": 0.11, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 NVDA eroeffnung(30) +volumen →tagesschluss 15min", "train_rendite_jahr": 0.2497305623, "train_t": 2.4527756329, "train_trades_pro_tag": 0.27, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 NVDA momentum(24) +volumen →gegensignal 15min", "train_rendite_jahr": 0.3838664265, "train_t": 2.3952947795, "train_trades_pro_tag": 0.72, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 QQQ ausbruch(20) +keiner →gegensignal 60min", "train_rendite_jahr": 0.0820837606, "train_t": 2.3697838529, "train_trades_pro_tag": 0.28, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht N1 QQQ AUSBRUCH 60min (hoch=20, tief=10)", "train_rendite_jahr": 0.0820837606, "train_t": 2.3697838529, "train_trades_pro_tag": 0.28, "gestoppt_an": "BESTANDEN", "test_rendite_jahr": 0.0016316796, "test_t": 0.0763465826}, {"name": "nacht A20261202 QQQ eroeffnung(15) +vola_tief →gegensignal 5min", "train_rendite_jahr": 0.0991605413, "train_t": 2.3546281632, "train_trades_pro_tag": 0.42, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 IWM eroeffnung(15) +vola_tief →stopp1 1min", "train_rendite_jahr": 0.0930420079, "train_t": 2.3230457802, "train_trades_pro_tag": 0.35, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 QQQ luecke(0.003) +nachmittag →ziel 15min", "train_rendite_jahr": 0.049364519, "train_t": 2.2887331852, "train_trades_pro_tag": 0.18, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 QQQ luecke(0.01) +nachmittag →ziel 15min", "train_rendite_jahr": 0.0334539291, "train_t": 2.2178836343, "train_trades_pro_tag": 0.06, "gestoppt_an": "genug Trades", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 QQQ ausbruch(20) +volumen →stopp2 60min", "train_rendite_jahr": 0.0620020152, "train_t": 2.1685876842, "train_trades_pro_tag": 0.16, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 NVDA eroeffnung(15) +vormittag →stopp1 15min", "train_rendite_jahr": 0.2447232312, "train_t": 2.1572539214, "train_trades_pro_tag": 0.48, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 QQQ eroeffnung(15) +vola_tief →tagesschluss 15min", "train_rendite_jahr": 0.0960339932, "train_t": 2.1529477638, "train_trades_pro_tag": 0.35, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 AMD luecke(0.01) +vormittag →kerzen6 30min", "train_rendite_jahr": 0.1246927253, "train_t": 2.148613498, "train_trades_pro_tag": 0.11, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 QQQ momentum(12) +vola_hoch →stopp1 60min", "train_rendite_jahr": 0.0988295262, "train_t": 2.1467696026, "train_trades_pro_tag": 0.38, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 QQQ eroeffnung(30) +nachmittag →ziel 5min", "train_rendite_jahr": 0.0821768042, "train_t": 2.1425199496, "train_trades_pro_tag": 0.56, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht N1 QQQ MOMENTUM 60min (n=12)", "train_rendite_jahr": 0.1271584001, "train_t": 2.1200290602, "train_trades_pro_tag": 0.79, "gestoppt_an": "Profit-Faktor", "test_rendite_jahr": null, "test_t": null}, {"name": "nacht A20261202 TSLA luecke(0.003) +vola_hoch →stopp1 30min", "train_rendite_jahr": 0.1704216747, "train_t": 2.1006660508, "train_trades_pro_tag": 0.18, "gestoppt_an": "t-Wert Training", "test_rendite_jahr": null, "test_t": null}], "bestanden": [{"name": "nacht N1 QQQ AUSBRUCH 60min (hoch=20, tief=10)", "train_rendite_jahr": 0.0820837606, "train_t": 2.3697838529, "train_trades_pro_tag": 0.28, "gestoppt_an": "BESTANDEN", "test_rendite_jahr": 0.0016316796, "test_t": 0.0763465826}, {"name": "nacht N2 QQQ LÜCKE-FOLGEN 15min (luecke=0.003)", "train_rendite_jahr": 0.0720416788, "train_t": 1.7111583834, "train_trades_pro_tag": 0.16, "gestoppt_an": "BESTANDEN", "test_rendite_jahr": 0.0166349279, "test_t": 0.401409834}]}</script>
+<script>
+const D = JSON.parse(document.getElementById('daten').textContent);
+const pct = x => x == null || isNaN(x) ? '–' : (x >= 0 ? '+' : '−') + Math.abs(x * 100).toFixed(1).replace('.', ',') + ' %';
+const num = x => x == null ? '–' : x.toLocaleString('de-AT');
+const tip = document.getElementById('tip');
+function zeigen(e, html){tip.innerHTML = html; tip.style.display = 'block';
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 290) + 'px'; tip.style.top = (e.clientY + 14) + 'px';}
+function weg(){tip.style.display = 'none';}
+
+document.getElementById('stand').textContent = D.stand;
+const k = D.kpi;
+document.getElementById('kpis').innerHTML = [
+  [num(k.getestet), 'Systeme getestet'], [num(k.naechte), 'Nächte'],
+  [num(k.bestanden), 'alle Tore bestanden'], [String(k.bester_t).replace('.', ','), 'bester t-Wert im Training'],
+  [num(k.gezaehlt), 'Ideen gezählt (alle Versuche)']
+].map(([w, t]) => `<div class="kpi"><b>${w}</b><span>${t}</span></div>`).join('');
+
+// Balken: diverging (Plus blau, Minus rot, Nulllinie) oder einfache Mengen
+function balken(id, rows, art){
+  const el = document.getElementById(id);
+  if (!rows.length){el.innerHTML = '<p class="note">Noch keine Daten.</p>'; return;}
+  const werte = rows.map(r => r.wert);
+  const lo = art === 'menge' ? 0 : Math.min(0, ...werte), hi = Math.max(0, ...werte);
+  const span = (hi - lo) || 1, pos = v => (v - lo) / span * 66 + 2;   // 2–68 %, Platz für die Zahl
+  el.innerHTML = rows.map((r, i) => {
+    const a = pos(Math.min(0, r.wert)), b = pos(Math.max(0, r.wert));
+    const farbe = art === 'menge' ? 'var(--pos)' : (r.wert >= 0 ? 'var(--pos)' : 'var(--neg)');
+    const txt = art === 'menge' ? num(r.wert) + (r.ok ? ` · ✓ ${r.ok}` : '') : pct(r.wert);
+    return `<div class="row" data-i="${i}"><span class="l" title="${r.label}">${r.label}</span>
+      <div class="track">${art === 'menge' ? '' : `<div class="zero" style="left:${pos(0)}%"></div>`}
+      <div class="bar" style="left:${a}%;width:${Math.max(b - a, .4)}%;background:${farbe}"></div>
+      <span class="v" style="left:calc(${b}% + 6px)">${txt}</span></div></div>`;
+  }).join('');
+  el.querySelectorAll('.row').forEach(row => {
+    const r = rows[row.dataset.i];
+    row.addEventListener('mousemove', e => zeigen(e, `<b>${r.label}</b><br>` + (art === 'menge'
+      ? `${num(r.wert)} Systeme` + (r.ok != null ? `, ${r.ok} bestanden` : '')
+      : `Median im Training: ${pct(r.wert)} pro Jahr<br>aus ${num(r.n)} Systemen`)));
+    row.addEventListener('mouseleave', weg);
+  });
+}
+balken('trichter', D.trichter, 'menge');
+balken('kerze', D.kerze.map(r => ({...r, label: r.label + ' min'})));
+balken('einstieg', D.einstieg);
+balken('ticker', D.ticker);
+balken('filter', D.filter);
+balken('ausstieg', D.ausstieg);
+balken('naechte', D.naechte.map(r => ({...r, label: r.label.split('-').reverse().join('.')})), 'menge');
+
+function tabelle(id, rows){
+  const el = document.getElementById(id);
+  if (!rows.length){el.innerHTML = '<p class="note">Noch nichts. Das ist normal: die Tore sind absichtlich streng.</p>'; return;}
+  el.innerHTML = `<table><tr><th>System</th><th class="r">Training/Jahr</th><th class="r">t</th><th class="r">Trades/Tag</th><th>Gestoppt an</th><th class="r">Test/Jahr</th><th class="r">Test t</th></tr>` +
+    rows.map(r => `<tr><td>${r.name.replace(/^nacht /, '')}</td><td class="r">${pct(r.train_rendite_jahr)}</td>
+      <td class="r">${r.train_t == null ? '–' : r.train_t.toFixed(2).replace('.', ',')}</td>
+      <td class="r">${r.train_trades_pro_tag == null ? '–' : String(r.train_trades_pro_tag).replace('.', ',')}</td>
+      <td class="${r.gestoppt_an === 'BESTANDEN' ? 'ok' : ''}">${r.gestoppt_an}</td>
+      <td class="r">${pct(r.test_rendite_jahr)}</td><td class="r">${r.test_t == null ? '–' : r.test_t.toFixed(2).replace('.', ',')}</td></tr>`).join('') + '</table>';
+}
+tabelle('top', D.top);
+tabelle('bestanden', D.bestanden);
+</script>
+</body>
+</html>
